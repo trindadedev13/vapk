@@ -1,7 +1,6 @@
 #ifndef dab_util
 #define dab_util
 
-#include <linux/stat.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <string.h>
