@@ -6,12 +6,13 @@
 #include <unistd.h>
 
 #include "project.h"
+#include "util.h"
 
 static int run(const char *path)
 {
-        struct project_t pc = {0};
-        if (load_project(&pc, path) != 0) {
-                printf("Failed to load project.\n");
+        struct project_t pc = { 0 };
+        if (load_project(&pc, path, false) != 0) {
+                puts("error: failed to load project config.");
                 return -1;
         }
 
@@ -21,6 +22,24 @@ static int run(const char *path)
         make_apk(&pc);
 
         destroy_project(&pc);
+        return 0;
+}
+
+static void foreachfile(const char *s)
+{
+        printf("-- Deleting %s\n", s);
+}
+
+static int clean(const char *path)
+{
+        struct project_t p = { 0 };
+        if (load_project(&p, path, true) != 0) {
+                puts("error: failed to load project config.");
+                return -1;
+        }
+
+        rrmdir(p.build_path, foreachfile);
+
         return 0;
 }
 
@@ -37,7 +56,7 @@ int main(int argc, char **argv)
         if (strcmp(action, "help") == 0) {
         } else if (strcmp(action, "run") == 0) {
                 char *path;
-                
+
                 if (argc < 3) {
                         puts("error: you must provide a project path");
                         return -1;
@@ -45,11 +64,28 @@ int main(int argc, char **argv)
                 path = argv[2];
 
                 if (!path) {
-                        printf("error: somehow project config file path is null\n");
+                        puts("error: somehow project config file path is null");
                         return -1;
                 }
 
                 if (run(path) != 0) {
+                        return -1;
+                }
+        } else if (strcmp(action, "clean") == 0) {
+                char *path;
+
+                if (argc < 3) {
+                        puts("error: you must provifed a project path");
+                        return -1;
+                }
+                path = argv[2];
+
+                if (!path) {
+                        puts("error: somehow project config file path is null");
+                        return -1;
+                }
+
+                if (clean(path) != 0) {
                         return -1;
                 }
         }

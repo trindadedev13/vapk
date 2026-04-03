@@ -49,7 +49,7 @@ static char *expand(const char *x, const char *y)
         return z;
 }
 
-int load_project(struct project_t *p, const char *path)
+int load_project(struct project_t *p, const char *path, bool silent_fallback)
 {
         int config_fd;
         char *config_content;
@@ -265,11 +265,6 @@ int load_project(struct project_t *p, const char *path)
                 return -1;
         }
 
-        if (!p->build_path) {
-                p->build_path = strdup("./build");
-                puts("-- no build-path provided. falling back to ./build");
-        }
-
         if (p->android.sdk_api_version == 0) {
                 puts("error: missing mandatory field in config: android:sdk-api-version");
                 return -1;
@@ -315,6 +310,11 @@ int load_project(struct project_t *p, const char *path)
                 return -1;
         }
 
+        if (!p->build_path) {
+                p->build_path = strdup("./build");
+                if (!silent_fallback) puts("-- no build-path provided. falling back to ./build");
+        }
+
         if (!p->android.sdk_path) {
                 char *sdkpath = getenv("ANDROID_SDK");
                 if (!sdkpath)
@@ -323,7 +323,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: env(ANDROID_SDK) nor env(ANDROID_HOME) are defined.");
                         return -1;
                 }
-                printf("-- no android:sdk-path provided. falling back to %s\n",
+                if (!silent_fallback) printf("-- no android:sdk-path provided. falling back to %s\n",
                        sdkpath);
                 p->android.sdk_path = strdup(sdkpath);
         }
@@ -334,7 +334,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: aapt2 not found using which.");
                         return -1;
                 }
-                printf("-- no bins:aapt2 provided. falling back to %s\n",
+                if (!silent_fallback) printf("-- no bins:aapt2 provided. falling back to %s\n",
                        aapt2);
                 p->bins.aapt2 = aapt2;
         }
@@ -345,7 +345,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: d8 not found using which.");
                         return -1;
                 }
-                printf("-- no bins:d8 provided. falling back to %s\n", d8);
+                if (!silent_fallback) printf("-- no bins:d8 provided. falling back to %s\n", d8);
                 p->bins.d8 = d8;
         }
 
@@ -355,7 +355,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: javac not found using which.");
                         return -1;
                 }
-                printf("-- no bins:javac provided. falling back to %s\n",
+                if (!silent_fallback) printf("-- no bins:javac provided. falling back to %s\n",
                        javac);
                 p->bins.javac = javac;
         }
@@ -366,7 +366,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: jar not found using which.");
                         return -1;
                 }
-                printf("-- no bins:jar provided. falling back to %s\n", jar);
+                if (!silent_fallback) printf("-- no bins:jar provided. falling back to %s\n", jar);
                 p->bins.jar = jar;
         }
 
@@ -376,7 +376,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: jarsigner not found using which.");
                         return -1;
                 }
-                printf("-- no bins:jarsigner provided. falling back to %s\n",
+                if (!silent_fallback) printf("-- no bins:jarsigner provided. falling back to %s\n",
                        jarsigner);
                 p->bins.jarsigner = jarsigner;
         }
@@ -387,7 +387,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: zip not found using which.");
                         return -1;
                 }
-                printf("-- no bins:zip provided. falling back to %s\n", zip);
+                if (!silent_fallback) printf("-- no bins:zip provided. falling back to %s\n", zip);
                 p->bins.zip = zip;
         }
 
@@ -397,7 +397,7 @@ int load_project(struct project_t *p, const char *path)
                         puts("error: zipalign not found using which.");
                         return -1;
                 }
-                printf("-- no bins:zipalign provided. falling back to %s\n",
+                if (!silent_fallback) printf("-- no bins:zipalign provided. falling back to %s\n",
                        zipalign);
                 p->bins.zipalign = zipalign;
         }

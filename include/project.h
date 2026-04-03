@@ -2,6 +2,7 @@
 #define dab_project
 
 #include <stddef.h>
+#include <stdbool.h>
 
 struct project_t {
         char *name;
@@ -39,7 +40,7 @@ struct project_t {
         } bins;
 };
 
-int load_project(struct project_t *, const char *);
+int load_project(struct project_t *, const char *, bool);
 void destroy_project(struct project_t *);
 
 int build_res(struct project_t *);
