@@ -1,5 +1,6 @@
 #include "project.h"
 
+#include <alloca.h>
 #include <dirent.h>
 #include <malloc.h>
 #include <stdbool.h>
@@ -17,6 +18,7 @@
 #define PROJECT_CONFIG_DEPENDENCIES "dependencies"
 #define PROJECT_CONFIG_BINS "bins"
 #define PROJECT_CONFIG_ANDROID "android"
+#define PROJECT_CONFIG_NATIVE "native"
 
 #define PROJECT_CONFIG_A_SDK_PATH "sdk-path"
 #define PROJECT_CONFIG_A_SDK_API_VERSION "sdk-api-version"
@@ -39,7 +41,22 @@
 #define PROJECT_CONFIG_B_ZIP "zip"
 #define PROJECT_CONFIG_B_ZIPALIGN "zipalign"
 
-enum config_ctx_t { CTX_ROOT, CTX_ANDROID, CTX_BINS, CTX_DEPS };
+#define PROJECT_CONFIG_N_PATH "path"
+#define PROJECT_CONFIG_N_ABI_BUILD_COMMAND "build-command"
+#define PROJECT_CONFIG_N_ABI_OBJECT_PATH "object-path"
+#define PROJECT_CONFIG_N_ABI_TARGET_PATH "target-path"
+
+#define USES_NATIVE(p) ((p)->native.__using)
+
+enum config_ctx_t {
+        CTX_ROOT,
+        CTX_ANDROID,
+        CTX_BINS,
+        CTX_DEPS,
+        CTX_NATIVE,
+        CTX_NATIVE_ABIS,
+        CTX_NATIVE_ABI_ITEM
+};
 
 static char *expand(const char *x, const char *y)
 {
@@ -49,16 +66,287 @@ static char *expand(const char *x, const char *y)
         return z;
 }
 
+#define add_null_abi(p, name) add_abi(p, name, NULL, NULL, NULL)
+
+static struct abi_t *add_abi(struct project_t *p, const char *name,
+                             const char *build_command, const char *object_path,
+                             const char *target_path)
+{
+        struct abi_t abi = { 0 };
+        abi.name = strdup(name);
+        if (build_command)
+                abi.build_command = strdup(build_command);
+        if (object_path)
+                abi.object_path = strdup(object_path);
+        if (target_path)
+                abi.target_path = strdup(target_path);
+        appenda(&p->native.abis, abi);
+        return &p->native.abis.data[p->native.abis.count - 1];
+}
+
+/** sorry.... i... vibecoded all this shit below about parsing yaml,
+  * cause i have now time, i've school tomorrow 
+  */
+
+static void parse_android_node(struct project_t *p, const char *path,
+                               yaml_document_t *doc, yaml_node_t *node)
+{
+        yaml_node_pair_t *pair;
+
+        for (pair = node->data.mapping.pairs.start;
+             pair < node->data.mapping.pairs.top; pair++) {
+                yaml_node_t *key_node = yaml_document_get_node(doc, pair->key);
+                yaml_node_t *value_node =
+                        yaml_document_get_node(doc, pair->value);
+
+                if (key_node->type == YAML_SCALAR_NODE &&
+                    value_node->type == YAML_SCALAR_NODE) {
+                        const char *key =
+                                (const char *)key_node->data.scalar.value;
+                        const char *value =
+                                (const char *)value_node->data.scalar.value;
+
+                        if (strcmp(key, PROJECT_CONFIG_A_SDK_PATH) == 0)
+                                p->android.sdk_path = strdup(value);
+                        else if (strcmp(key,
+                                        PROJECT_CONFIG_A_SDK_API_VERSION) == 0)
+                                p->android.sdk_api_version = atoi(value);
+                        else if (strcmp(key,
+                                        PROJECT_CONFIG_A_SDK_MIN_API_VERSION) ==
+                                 0)
+                                p->android.sdk_min_api_version = atoi(value);
+                        else if (strcmp(key, PROJECT_CONFIG_A_MANIFEST_PATH) ==
+                                 0)
+                                p->android.manifest_path = expand(path, value);
+                        else if (strcmp(key, PROJECT_CONFIG_A_RES_PATH) == 0)
+                                p->android.res_path = expand(path, value);
+                        else if (strcmp(key, PROJECT_CONFIG_A_JAVA_PATH) == 0)
+                                p->android.java_path = expand(path, value);
+                        else if (strcmp(key, PROJECT_CONFIG_A_KEYSTORE_PATH) ==
+                                 0)
+                                p->android.keystore_path = expand(path, value);
+                        else if (strcmp(key, PROJECT_CONFIG_A_KEYSTORE_ALIAS) ==
+                                 0)
+                                p->android.keystore_alias = strdup(value);
+                        else if (strcmp(key,
+                                        PROJECT_CONFIG_A_KEYSTORE_STORE_PASS) ==
+                                 0)
+                                p->android.keystore_store_pass = strdup(value);
+                        else if (strcmp(key,
+                                        PROJECT_CONFIG_A_KEYSTORE_KEY_PASS) ==
+                                 0)
+                                p->android.keystore_key_pass = strdup(value);
+                }
+        }
+}
+
+static void parse_bins_node(struct project_t *p, yaml_document_t *doc,
+                            yaml_node_t *node)
+{
+        yaml_node_pair_t *pair;
+
+        for (pair = node->data.mapping.pairs.start;
+             pair < node->data.mapping.pairs.top; pair++) {
+                yaml_node_t *key_node = yaml_document_get_node(doc, pair->key);
+                yaml_node_t *value_node =
+                        yaml_document_get_node(doc, pair->value);
+
+                if (key_node->type == YAML_SCALAR_NODE &&
+                    value_node->type == YAML_SCALAR_NODE) {
+                        const char *key =
+                                (const char *)key_node->data.scalar.value;
+                        const char *value =
+                                (const char *)value_node->data.scalar.value;
+
+                        if (strcmp(key, PROJECT_CONFIG_B_AAPT2) == 0)
+                                p->bins.aapt2 = strdup(value);
+                        else if (strcmp(key, PROJECT_CONFIG_B_D8) == 0)
+                                p->bins.d8 = strdup(value);
+                        else if (strcmp(key, PROJECT_CONFIG_B_JAVAC) == 0)
+                                p->bins.javac = strdup(value);
+                        else if (strcmp(key, PROJECT_CONFIG_B_JAR) == 0)
+                                p->bins.jar = strdup(value);
+                        else if (strcmp(key, PROJECT_CONFIG_B_JARSIGNER) == 0)
+                                p->bins.jarsigner = strdup(value);
+                        else if (strcmp(key, PROJECT_CONFIG_B_ZIP) == 0)
+                                p->bins.zip = strdup(value);
+                        else if (strcmp(key, PROJECT_CONFIG_B_ZIPALIGN) == 0)
+                                p->bins.zipalign = strdup(value);
+                }
+        }
+}
+
+static void parse_abi_item_node(struct abi_t *abi, yaml_document_t *doc,
+                                yaml_node_t *node)
+{
+        yaml_node_pair_t *pair;
+
+        for (pair = node->data.mapping.pairs.start;
+             pair < node->data.mapping.pairs.top; pair++) {
+                yaml_node_t *key_node = yaml_document_get_node(doc, pair->key);
+                yaml_node_t *value_node =
+                        yaml_document_get_node(doc, pair->value);
+
+                if (key_node->type == YAML_SCALAR_NODE &&
+                    value_node->type == YAML_SCALAR_NODE) {
+                        const char *key =
+                                (const char *)key_node->data.scalar.value;
+                        const char *value =
+                                (const char *)value_node->data.scalar.value;
+
+                        if (strcmp(key, "build-command") == 0)
+                                abi->build_command = strdup(value);
+                        else if (strcmp(key, "object-path") == 0)
+                                abi->object_path = strdup(value);
+                        else if (strcmp(key, "target-path") == 0)
+                                abi->target_path = strdup(value);
+                }
+        }
+}
+
+static void parse_abis_node(struct project_t *p, yaml_document_t *doc,
+                            yaml_node_t *node)
+{
+        yaml_node_pair_t *pair;
+
+        for (pair = node->data.mapping.pairs.start;
+             pair < node->data.mapping.pairs.top; pair++) {
+                yaml_node_t *key_node = yaml_document_get_node(doc, pair->key);
+                yaml_node_t *value_node =
+                        yaml_document_get_node(doc, pair->value);
+
+                if (key_node->type == YAML_SCALAR_NODE) {
+                        const char *abi_name =
+                                (const char *)key_node->data.scalar.value;
+                        struct abi_t *abi = add_null_abi(p, abi_name);
+
+                        if (abi && value_node->type == YAML_MAPPING_NODE) {
+                                parse_abi_item_node(abi, doc, value_node);
+                        }
+                }
+        }
+}
+
+static void parse_native_node(struct project_t *p, const char *path,
+                              yaml_document_t *doc, yaml_node_t *node)
+{
+        yaml_node_pair_t *pair;
+
+        p->native.__using = true;
+
+        for (pair = node->data.mapping.pairs.start;
+             pair < node->data.mapping.pairs.top; pair++) {
+                yaml_node_t *key_node = yaml_document_get_node(doc, pair->key);
+                yaml_node_t *value_node =
+                        yaml_document_get_node(doc, pair->value);
+
+                if (key_node->type == YAML_SCALAR_NODE) {
+                        const char *key =
+                                (const char *)key_node->data.scalar.value;
+
+                        if (strcmp(key, PROJECT_CONFIG_N_PATH) == 0 &&
+                            value_node->type == YAML_SCALAR_NODE) {
+                                p->native.path = expand(
+                                        path, (const char *)value_node->data
+                                                      .scalar.value);
+                        } else if (strcmp(key, "abis") == 0 &&
+                                   value_node->type == YAML_MAPPING_NODE) {
+                                parse_abis_node(p, doc, value_node);
+                        }
+                }
+        }
+}
+
+static void parse_dependencies_node(struct project_t *p, yaml_document_t *doc,
+                                    yaml_node_t *node)
+{
+        yaml_node_item_t *item;
+
+        for (item = node->data.sequence.items.start;
+             item < node->data.sequence.items.top; item++) {
+                yaml_node_t *item_node = yaml_document_get_node(doc, *item);
+
+                if (item_node && item_node->type == YAML_SCALAR_NODE) {
+                        const char *dep =
+                                (const char *)item_node->data.scalar.value;
+                        appenda(&p->deps, strdup(dep));
+                }
+        }
+}
+
+static int parse_config_yaml(struct project_t *p, const char *path,
+                             const char *config_content,
+                             size_t config_content_len)
+{
+        yaml_parser_t yp;
+        yaml_document_t doc;
+        yaml_node_t *node;
+        yaml_node_pair_t *pair;
+
+        yaml_parser_initialize(&yp);
+        yaml_parser_set_input_string(&yp, (unsigned char *)config_content,
+                                     config_content_len);
+
+        if (!yaml_parser_load(&yp, &doc)) {
+                yaml_parser_delete(&yp);
+                return -1;
+        }
+
+        node = yaml_document_get_root_node(&doc);
+        if (!node || node->type != YAML_MAPPING_NODE) {
+                yaml_document_delete(&doc);
+                yaml_parser_delete(&yp);
+                return -1;
+        }
+
+        for (pair = node->data.mapping.pairs.start;
+             pair < node->data.mapping.pairs.top; pair++) {
+                yaml_node_t *key_node = yaml_document_get_node(&doc, pair->key);
+                yaml_node_t *value_node =
+                        yaml_document_get_node(&doc, pair->value);
+
+                if (key_node->type == YAML_SCALAR_NODE) {
+                        const char *key =
+                                (const char *)key_node->data.scalar.value;
+
+                        if (strcmp(key, PROJECT_CONFIG_NAME) == 0 &&
+                            value_node->type == YAML_SCALAR_NODE) {
+                                p->name = strdup((const char *)value_node->data
+                                                         .scalar.value);
+                        } else if (strcmp(key, PROJECT_CONFIG_BUILD_PATH) ==
+                                           0 &&
+                                   value_node->type == YAML_SCALAR_NODE) {
+                                p->build_path = expand(
+                                        path, (const char *)value_node->data
+                                                      .scalar.value);
+                        } else if (strcmp(key, PROJECT_CONFIG_ANDROID) == 0 &&
+                                   value_node->type == YAML_MAPPING_NODE) {
+                                parse_android_node(p, path, &doc, value_node);
+                        } else if (strcmp(key, PROJECT_CONFIG_BINS) == 0 &&
+                                   value_node->type == YAML_MAPPING_NODE) {
+                                parse_bins_node(p, &doc, value_node);
+                        } else if (strcmp(key, PROJECT_CONFIG_NATIVE) == 0 &&
+                                   value_node->type == YAML_MAPPING_NODE) {
+                                parse_native_node(p, path, &doc, value_node);
+                        } else if (strcmp(key, PROJECT_CONFIG_DEPENDENCIES) ==
+                                           0 &&
+                                   value_node->type == YAML_SEQUENCE_NODE) {
+                                parse_dependencies_node(p, &doc, value_node);
+                        }
+                }
+        }
+
+        yaml_document_delete(&doc);
+        yaml_parser_delete(&yp);
+        return 0;
+}
+
 int load_project(struct project_t *p, const char *path, bool silent_fallback)
 {
         int config_fd;
         char *config_content;
         size_t config_content_len;
-        enum config_ctx_t config_ctx = CTX_ROOT;
-        bool expecting_key = true;
-        yaml_parser_t yp;
-        yaml_event_t ye;
-        char ckey[100] = { 0 }, buf[128] = { 0 };
+        char buf[128];
 
         snprintf(buf, sizeof buf, "%s/project.yml", path);
         if (!fexists(buf)) {
@@ -108,156 +396,12 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
         p->deps.count = 0;
         p->deps.data = malloc(sizeof(char *) * p->deps.capacity);
 
-        yaml_parser_initialize(&yp);
-        yaml_parser_set_input_string(&yp, (unsigned char *)config_content,
-                                     config_content_len);
+        p->native.abis.capacity = 1;
+        p->native.abis.count = 0;
+        p->native.abis.data =
+                malloc(sizeof(struct abi_t) * p->native.abis.capacity);
 
-        for (;;) {
-                yaml_parser_parse(&yp, &ye);
-
-                if (ye.type == YAML_MAPPING_START_EVENT) {
-                        if (strcmp(ckey, PROJECT_CONFIG_ANDROID) == 0) {
-                                config_ctx = CTX_ANDROID;
-                                ckey[0] = '\0';
-                        } else if (strcmp(ckey, PROJECT_CONFIG_BINS) == 0) {
-                                config_ctx = CTX_BINS;
-                                ckey[0] = '\0';
-                        }
-                        expecting_key = true;
-                }
-
-                if (ye.type == YAML_SEQUENCE_START_EVENT) {
-                        if (strcmp(ckey, PROJECT_CONFIG_DEPENDENCIES) == 0) {
-                                config_ctx = CTX_DEPS;
-                                ckey[0] = '\0';
-                        }
-                        expecting_key = false;
-                }
-
-                if (ye.type == YAML_SEQUENCE_END_EVENT) {
-                        config_ctx = CTX_ROOT;
-                        expecting_key = true;
-                }
-
-                if (ye.type == YAML_STREAM_END_EVENT) {
-                        break;
-                }
-
-                if (ye.type == YAML_SCALAR_EVENT) {
-                        char *value = (char *)ye.data.scalar.value;
-                        if (config_ctx == CTX_DEPS) {
-                                if (p->deps.count >= p->deps.capacity) {
-                                        p->deps.capacity *= 2;
-                                        p->deps.data = realloc(
-                                                p->deps.data,
-                                                sizeof(char *) *
-                                                        p->deps.capacity);
-                                }
-                                p->deps.data[p->deps.count++] = strdup(value);
-                                continue;
-                        }
-                        if (expecting_key) {
-                                strcpy(ckey, value);
-                                expecting_key = false;
-                        } else {
-                                expecting_key = true;
-                                if (config_ctx == CTX_ROOT) {
-                                        if (strcmp(ckey, PROJECT_CONFIG_NAME) ==
-                                            0)
-                                                p->name = strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_BUILD_PATH) ==
-                                                 0)
-                                                p->build_path =
-                                                        expand(path, value);
-                                } else if (config_ctx == CTX_ANDROID) {
-                                        if (strcmp(ckey,
-                                                   PROJECT_CONFIG_A_SDK_PATH) ==
-                                            0)
-                                                p->android.sdk_path =
-                                                        strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_SDK_API_VERSION) ==
-                                                 0)
-                                                p->android.sdk_api_version =
-                                                        atoi(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_SDK_MIN_API_VERSION) ==
-                                                 0)
-                                                p->android.sdk_min_api_version =
-                                                        atoi(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_MANIFEST_PATH) ==
-                                                 0)
-                                                p->android.manifest_path =
-                                                        expand(path, value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_RES_PATH) ==
-                                                 0)
-                                                p->android.res_path =
-                                                        expand(path, value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_JAVA_PATH) ==
-                                                 0)
-                                                p->android.java_path =
-                                                        expand(path, value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_KEYSTORE_PATH) ==
-                                                 0)
-                                                p->android.keystore_path =
-                                                        expand(path, value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_KEYSTORE_ALIAS) ==
-                                                 0)
-                                                p->android.keystore_alias =
-                                                        strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_KEYSTORE_STORE_PASS) ==
-                                                 0)
-                                                p->android.keystore_store_pass =
-                                                        strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_A_KEYSTORE_KEY_PASS) ==
-                                                 0)
-                                                p->android.keystore_key_pass =
-                                                        strdup(value);
-                                } else if (config_ctx == CTX_BINS) {
-                                        if (strcmp(ckey,
-                                                   PROJECT_CONFIG_B_AAPT2) == 0)
-                                                p->bins.aapt2 = strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_B_D8) ==
-                                                 0)
-                                                p->bins.d8 = strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_B_JAVAC) ==
-                                                 0)
-                                                p->bins.javac = strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_B_JAR) ==
-                                                 0)
-                                                p->bins.jar = strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_B_JARSIGNER) ==
-                                                 0)
-                                                p->bins.jarsigner =
-                                                        strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_B_ZIP) ==
-                                                 0)
-                                                p->bins.zip = strdup(value);
-                                        else if (strcmp(ckey,
-                                                        PROJECT_CONFIG_B_ZIPALIGN) ==
-                                                 0)
-                                                p->bins.zipalign =
-                                                        strdup(value);
-                                }
-                        }
-                }
-                yaml_event_delete(&ye);
-        }
-
-        yaml_parser_delete(&yp);
+        parse_config_yaml(p, path, config_content, config_content_len);
         free(config_content);
 
         if (!p->name) {
@@ -312,7 +456,8 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
 
         if (!p->build_path) {
                 p->build_path = strdup("./build");
-                if (!silent_fallback) puts("-- no build-path provided. falling back to ./build");
+                if (!silent_fallback)
+                        puts("-- no build-path provided. falling back to ./build");
         }
 
         if (!p->android.sdk_path) {
@@ -323,8 +468,9 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: env(ANDROID_SDK) nor env(ANDROID_HOME) are defined.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no android:sdk-path provided. falling back to %s\n",
-                       sdkpath);
+                if (!silent_fallback)
+                        printf("-- no android:sdk-path provided. falling back to %s\n",
+                               sdkpath);
                 p->android.sdk_path = strdup(sdkpath);
         }
 
@@ -334,8 +480,9 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: aapt2 not found using which.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no bins:aapt2 provided. falling back to %s\n",
-                       aapt2);
+                if (!silent_fallback)
+                        printf("-- no bins:aapt2 provided. falling back to %s\n",
+                               aapt2);
                 p->bins.aapt2 = aapt2;
         }
 
@@ -345,7 +492,9 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: d8 not found using which.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no bins:d8 provided. falling back to %s\n", d8);
+                if (!silent_fallback)
+                        printf("-- no bins:d8 provided. falling back to %s\n",
+                               d8);
                 p->bins.d8 = d8;
         }
 
@@ -355,8 +504,9 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: javac not found using which.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no bins:javac provided. falling back to %s\n",
-                       javac);
+                if (!silent_fallback)
+                        printf("-- no bins:javac provided. falling back to %s\n",
+                               javac);
                 p->bins.javac = javac;
         }
 
@@ -366,7 +516,9 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: jar not found using which.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no bins:jar provided. falling back to %s\n", jar);
+                if (!silent_fallback)
+                        printf("-- no bins:jar provided. falling back to %s\n",
+                               jar);
                 p->bins.jar = jar;
         }
 
@@ -376,8 +528,9 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: jarsigner not found using which.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no bins:jarsigner provided. falling back to %s\n",
-                       jarsigner);
+                if (!silent_fallback)
+                        printf("-- no bins:jarsigner provided. falling back to %s\n",
+                               jarsigner);
                 p->bins.jarsigner = jarsigner;
         }
 
@@ -387,7 +540,9 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: zip not found using which.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no bins:zip provided. falling back to %s\n", zip);
+                if (!silent_fallback)
+                        printf("-- no bins:zip provided. falling back to %s\n",
+                               zip);
                 p->bins.zip = zip;
         }
 
@@ -397,10 +552,41 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                         puts("error: zipalign not found using which.");
                         return -1;
                 }
-                if (!silent_fallback) printf("-- no bins:zipalign provided. falling back to %s\n",
-                       zipalign);
+                if (!silent_fallback)
+                        printf("-- no bins:zipalign provided. falling back to %s\n",
+                               zipalign);
                 p->bins.zipalign = zipalign;
         }
+
+        if (USES_NATIVE(p)) {
+                size_t i;
+
+                if (!p->native.path) {
+                        puts("error: when using native, you must provide a native:path");
+                        return -1;
+                }
+
+                if (p->native.abis.count <= 0) {
+                        puts("error: when using native, you must provide at least one abi to build.");
+                        return -1;
+                }
+
+                for (i = 0; i < p->native.abis.count; ++i) {
+                        char *op, *tp;
+                        struct abi_t *abi = &p->native.abis.data[i];
+
+                        op = alloca(strlen(abi->object_path) + 1);
+                        strcpy(op, abi->object_path);
+                        free(abi->object_path);
+                        abi->object_path = expand(p->native.path, op);
+
+                        tp = alloca(strlen(abi->target_path) + 1);
+                        strcpy(tp, abi->target_path);
+                        free(abi->target_path);
+                        abi->target_path = expand(p->build_path, tp);
+                }
+        }
+
         return 0;
 }
 
@@ -426,6 +612,16 @@ void destroy_project(struct project_t *p)
         free(p->bins.jarsigner);
         free(p->bins.zip);
         free(p->bins.zipalign);
+
+        free(p->native.path);
+
+        for (i = 0; i < p->native.abis.count; ++i) {
+                struct abi_t *abi = &p->native.abis.data[i];
+                free(abi->name);
+                free(abi->build_command);
+                free(abi->object_path);
+                free(abi->target_path);
+        }
 
         for (i = 0; i < p->deps.count; ++i) {
                 free(p->deps.data[i]);
@@ -637,6 +833,43 @@ int build_dex(struct project_t *p)
         return 0;
 }
 
+int build_native(struct project_t *p)
+
+{
+        size_t i = 0;
+        char ocwd[512] = { 0 };
+
+        if (!USES_NATIVE(p))
+                return -2;
+
+        getcwd(ocwd, sizeof ocwd);
+        chdir(p->native.path);
+
+        for (i = 0; i < p->native.abis.count; ++i) {
+                char buf[512] = { 0 };
+                char cmd[512] = { 0 };
+
+                struct abi_t *abi = &p->native.abis.data[i];
+                if (!abi) {
+                        printf("error: invalid ABI at %zu\n", i);
+                        return -1;
+                }
+
+                printf("-- Building Native ABI %s\n", abi->name);
+
+                snprintf(cmd, sizeof cmd, "%s", abi->build_command);
+                printf("-- Building native code with %s\n", abi->build_command);
+                if (exec(cmd, buf, sizeof buf) != 0) {
+                        printf("error: failed to build native code with: %s\n",
+                               abi->build_command);
+                        return -1;
+                }
+        }
+
+        chdir(ocwd);
+        return 0;
+}
+
 int make_apk(struct project_t *p)
 {
         char cmd[512] = { 0 };
@@ -650,6 +883,46 @@ int make_apk(struct project_t *p)
         if (system(cmd) != 0) {
                 puts("error: failed to add classes.dex into unaligned.apk with zip.");
                 return -1;
+        }
+
+        if (USES_NATIVE(p)) {
+                size_t i = 0;
+                char owd[512];
+
+                for (; i < p->native.abis.count; ++i) {
+                        char *target_dir;
+
+                        struct abi_t *abi = &p->native.abis.data[i];
+                        if (!abi) {
+                                printf("error: invalid ABI at %zu\n", i);
+                                break;
+                        }
+
+                        target_dir = dname(abi->target_path);
+                        mkdir_p(target_dir);
+
+                        printf("-- Copying %s -> %s\n", abi->object_path,
+                               abi->target_path);
+
+                        if (copy(abi->object_path, abi->target_path) != 0) {
+                                printf("error: failed to copy %s to %s\n",
+                                       abi->object_path, abi->target_path);
+                                free(target_dir);
+                                return -1;
+                        }
+                        free(target_dir);
+                }
+
+                getcwd(owd, sizeof owd);
+                chdir(p->build_path);
+                snprintf(cmd, sizeof cmd, "zip -ur unaligned.apk lib > /dev/null");
+                printf("-- Adding %s/lib into %s/unaligned.apk with %s\n",
+                       p->build_path, p->build_path, p->bins.zip);
+                if (system(cmd) != 0) {
+                        puts("error: failed to add native libs in the APK");
+                        return -1;
+                }
+                chdir(owd);
         }
 
         snprintf(cmd, sizeof cmd,

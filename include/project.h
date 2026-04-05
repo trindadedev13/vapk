@@ -4,6 +4,13 @@
 #include <stddef.h>
 #include <stdbool.h>
 
+struct abi_t {
+        char *name;
+        char *build_command;
+        char *object_path;
+        char *target_path;
+};
+
 struct project_t {
         char *name;
         char *build_path;
@@ -38,6 +45,16 @@ struct project_t {
                 char *zipalign;
                 char *jarsigner;
         } bins;
+
+        struct {
+                bool __using;
+                char *path;
+                struct {
+                        struct abi_t *data;
+                        size_t count;
+                        size_t capacity;
+                } abis;
+        } native;
 };
 
 int load_project(struct project_t *, const char *, bool);
@@ -46,6 +63,7 @@ void destroy_project(struct project_t *);
 int build_res(struct project_t *);
 int build_java(struct project_t *);
 int build_dex(struct project_t *);
+int build_native(struct project_t *);
 int make_apk(struct project_t *);
 
 #endif

@@ -16,10 +16,11 @@ static int run(const char *path)
                 return -1;
         }
 
-        build_res(&pc);
-        build_java(&pc);
-        build_dex(&pc);
-        make_apk(&pc);
+        if (build_res(&pc) != 0) return -1;
+        if (build_java(&pc) != 0) return -1;
+        if (build_dex(&pc) != 0) return -1;
+        if (build_native(&pc) != 0) return -1;
+        if (make_apk(&pc) != 0) return-1;
 
         destroy_project(&pc);
         return 0;
@@ -39,7 +40,6 @@ static int clean(const char *path)
         }
 
         rrmdir(p.build_path, foreachfile);
-
         return 0;
 }
 

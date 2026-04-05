@@ -28,3 +28,31 @@ dependencies:
   - androidx.constraintlayout:constraintlayout:2.2.0
   - md3.hehe:mrje:2.2.0
   - java.ejhej:mrje:8.0.2
+
+native:
+  path: src/native
+
+  # build-command is the command who compiles the "object"
+  # object-path is the compiled object (dynamic library(.so))
+  # target-path is where the object will be in the apk
+  # you should provided at least one ABI in Native section.
+  abis:
+    armeabi-v7a:
+      build-command: make ARCH=armv7
+      object-path: lib/armeabi-v7a/libtest.so
+      target-path: lib/armeabi-v7a/libtest.so
+
+    arm64-v8a:
+      build-command: make ARCH=arm64
+      object-path: lib/arm64-v8a/libtest.so
+      target-path: lib/arm64-v8a/libtest.so
+
+    x86:
+      build-command: make ARCH=x86
+      object-path: lib/x86/libtest.so
+      target-path: lib/x86/libtest.so
+
+    x86_64:
+      build-command: make ARCH=x86_64
+      object-path: lib/x86_64/libtest.so
+      target-path: lib/x86_64/libtest.so
