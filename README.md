@@ -4,6 +4,13 @@
 # Documentation
 - See all docs at [Docs](https://github.com/der-foss/derApkBuilder/tree/main/docs)
 
+# TODO for Release 1.0.0
+ - [X] Basic Build
+ - [ ] .jar libraries
+ - [ ] Depencency Resolver
+ - [X] Native Build
+ - [ ] Kotlin
+
 # Building from source
 
 ## Dependencies
