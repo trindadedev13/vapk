@@ -146,3 +146,51 @@ Each dependency follows the format:
     The specific version of the dependency.
 
 These dependencies will be resolved and included during the build process.
+
+Native
+------
+
+.. code-block:: yaml
+
+   native:
+     path: src/native
+     abis:
+       armeabi-v7a:
+         build-command: make ARCH=armv7
+         object-path: lib/armeabi-v7a/libtest.so
+         target-path: lib/armeabi-v7a/libtest.so
+
+       arm64-v8a:
+         build-command: make ARCH=arm64
+         object-path: lib/arm64-v8a/libtest.so
+         target-path: lib/arm64-v8a/libtest.so
+
+       x86:
+         build-command: make ARCH=x86
+         object-path: lib/x86/libtest.so
+         target-path: lib/x86/libtest.so
+
+       x86_64:
+         build-command: make ARCH=x86_64
+         object-path: lib/x86_64/libtest.so
+         target-path: lib/x86_64/libtest.so
+
+This section allows you to configure native code to be included in the APK.
+
+**path**  
+    Directory where the native source code is located.
+
+**abis**  
+    Defines the different ABIs (Application Binary Interfaces) to be supported. Each ABI must include:
+
+- **build-command**  
+    Command used to compile the native code and generate the object or shared library.
+
+- **object-path**  
+    Path to the compiled object or library (usually a ``.so`` file).
+
+- **target-path**  
+    Path inside the APK where the compiled object will be placed.
+
+**Note:**  
+    At least one ABI must be provided for the native build to be executed.
