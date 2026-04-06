@@ -28,6 +28,8 @@ if(CMAKE_BUILD_TYPE STREQUAL Debug)
     -fsanitize=address)
 endif()
 
+add_subdirectory(libyaml)
+
 target_link_libraries(derapkbuilder
   PRIVATE
   yaml)

@@ -1,14 +1,62 @@
 [
 {
   "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
-  "command": "/data/data/com.termux/files/usr/bin/cc -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/include -O3 -DNDEBUG -std=gnu90 -pedantic -pedantic-errors -Wall -Wextra -Werror -o CMakeFiles/derapkbuilder.dir/src/main.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/src/main.c",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -pedantic -pedantic-errors -Wall -Wextra -Werror -o CMakeFiles/derapkbuilder.dir/src/main.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/src/main.c",
   "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/src/main.c",
   "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/CMakeFiles/derapkbuilder.dir/src/main.c.o"
 },
 {
   "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
-  "command": "/data/data/com.termux/files/usr/bin/cc -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/include -O3 -DNDEBUG -std=gnu90 -pedantic -pedantic-errors -Wall -Wextra -Werror -o CMakeFiles/derapkbuilder.dir/src/project.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/src/project.c",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -pedantic -pedantic-errors -Wall -Wextra -Werror -o CMakeFiles/derapkbuilder.dir/src/project.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/src/project.c",
   "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/src/project.c",
   "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/CMakeFiles/derapkbuilder.dir/src/project.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/api.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/api.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/api.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/api.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/dumper.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/dumper.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/dumper.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/dumper.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/emitter.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/emitter.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/emitter.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/emitter.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/loader.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/loader.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/loader.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/loader.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/parser.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/parser.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/parser.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/parser.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/reader.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/reader.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/reader.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/reader.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/scanner.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/scanner.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/scanner.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/scanner.c.o"
+},
+{
+  "directory": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build",
+  "command": "/data/data/com.termux/files/usr/bin/cc -DHAVE_CONFIG_H -DYAML_DECLARE_STATIC -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/include -I/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/include -O3 -DNDEBUG -std=gnu90 -o libyaml/CMakeFiles/yaml.dir/src/writer.c.o -c /data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/writer.c",
+  "file": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/libyaml/src/writer.c",
+  "output": "/data/data/com.termux/files/home/projs/orgs/der/derApkBuilder/.build/libyaml/CMakeFiles/yaml.dir/src/writer.c.o"
 }
 ]
