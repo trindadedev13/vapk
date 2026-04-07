@@ -16,8 +16,7 @@ target_compile_options(vapk
   -pedantic
   -pedantic-errors
   -Wall
-  -Wextra
-  -Werror)
+  -Wextra)
 
 if(CMAKE_BUILD_TYPE STREQUAL Debug)
   target_compile_options(vapk

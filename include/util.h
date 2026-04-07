@@ -23,6 +23,9 @@
 #define prmdir(s) rmdir(s)
 #endif
 
+#define DO_PRAGMA(x) _Pragma(#x)
+#define WARNING_TODO(msg) DO_PRAGMA(GCC warning "TODO: " msg)
+
 #define TODO(message)                                                    \
         do {                                                             \
                 fprintf(stderr, "%s:%d: TODO: %s\n", __FILE__, __LINE__, \

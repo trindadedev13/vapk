@@ -341,6 +341,7 @@ static int parse_config_yaml(struct project_t *p, const char *path,
         return 0;
 }
 
+WARNING_TODO("Rewrite the read file logic to use libc FILE")
 int load_project(struct project_t *p, const char *path, bool silent_fallback)
 {
         int config_fd;
@@ -522,6 +523,8 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                 p->bins.jar = jar;
         }
 
+
+        WARNING_TODO("use apksigner if available")
         if (!p->bins.jarsigner) {
                 char *jarsigner = which("jarsigner");
                 if (!jarsigner) {
