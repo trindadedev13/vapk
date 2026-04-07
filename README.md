@@ -32,3 +32,27 @@ ruby make.rb
 ```bash
 ruby make.rb --install
 ```
+
+# Usage
+  Well, to use VApk, you need the following dependencies:  
+
+- `aapt2` for builing resources
+- `JDK` for building java
+- `JDK jar` for build a jar file
+- `jarsigner` to sign the APK
+- `d8` for dexing
+- `zip` to add files into .apk
+- `zipalign` to align the apk (for performance)
+
+
+## Run Command
+  After installing all dependencies, you can finally use the program!!!  
+  ```bash
+  vapk run <project-path>
+  ```
+
+## Clean Command
+  If you want to clean build files, use:  
+  ```bash
+  vapk clean <project-path>
+  ```
