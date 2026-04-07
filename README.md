@@ -2,7 +2,7 @@
 - A Lightweight and Fast Android Package Builder CLI. 
 
 # Documentation
-- See all docs at [Docs](https://github.com/der-foss/derApkBuilder/tree/main/docs)
+- See all docs at [Docs](https://codeberg.org/trindadedev/VApk/src/branch/main/docs/config.rst)
 
 # TODO for Release 1.0.0
  - [X] Basic Build
