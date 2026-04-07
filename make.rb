@@ -28,7 +28,7 @@ end.parse!
 build_type = options[:debug] ? "Debug" : "Release"
 
 build_dir = ".build"
-binary_name = "derapkbuilder"
+binary_name = "vapk"
 
 system("cmake -B #{build_dir} -S . -G Ninja -DCMAKE_EXPORT_COMPILE_COMMANDS=TRUE -DCMAKE_BUILD_TYPE=#{build_type}") or abort("cmake configure failed")
 

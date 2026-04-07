@@ -1,4 +1,4 @@
-# derApkBuilder
+# VApk
 - A Lightweight and Fast Android Package Builder CLI. 
 
 # Documentation
@@ -18,7 +18,6 @@
 - `ruby` for building
 - `CMake 3.22 or above` for building.
 - `gcc or clang` for building.
-- `yaml`
 
 ## Build
 - Well, to build it, you just need to run this command below:

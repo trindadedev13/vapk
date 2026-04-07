@@ -1,4 +1,5 @@
 .cache
 .ruby-lsp
 .build
-derapkbuilder
+vapk
+compile_commands.json
