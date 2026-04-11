@@ -10,17 +10,24 @@
 
 static int run(const char *path)
 {
+        int status;
         struct project_t pc = { 0 };
+
         if (load_project(&pc, path, false) != 0) {
                 puts("error: failed to load project config.");
                 return -1;
         }
 
-        if (build_res(&pc) != 0) return -1;
-        if (build_java(&pc) != 0) return -1;
-        if (build_dex(&pc) != 0) return -1;
-        if (build_native(&pc) != 0) return -1;
-        if (make_apk(&pc) != 0) return-1;
+        if (build_res(&pc) != 0)
+                return -1;
+        if (build_java(&pc) != 0)
+                return -1;
+        if (build_dex(&pc) != 0)
+                return -1;
+        if ((status = build_native(&pc)) != 2 && status != 0)
+                return -1;
+        if (make_apk(&pc) != 0)
+                return -1;
 
         destroy_project(&pc);
         return 0;
