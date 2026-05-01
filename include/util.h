@@ -5,23 +5,11 @@
 #include <stdio.h>
 #include <string.h>
 #include <libgen.h>
+#include <dirent.h>
+#include <unistd.h>
 
 #include <sys/stat.h>
-#include <sys/types.h>
 #include <sys/wait.h>
-#include <sys/sendfile.h>
-
-#ifdef _WIN32
-#include <direct.h>
-#define pmkdir _mkdir(s)
-#define prmdir _rmdir(s)
-#else
-#include <unistd.h>
-#include <dirent.h>
-#define MODE 0700
-#define pmkdir(s) mkdir(s, MODE)
-#define prmdir(s) rmdir(s)
-#endif
 
 #define DO_PRAGMA(x) _Pragma(#x)
 #define WARNING_TODO(msg) DO_PRAGMA(GCC warning "TODO: " msg)
@@ -94,7 +82,7 @@ static __attribute__((unused)) char *which(const char *cmd)
 static __attribute__((unused)) bool makedir(const char *s)
 {
         if (!fexists(s)) {
-                pmkdir(s);
+                mkdir(s, 0700);
                 return true;
         }
         return false;
@@ -150,7 +138,7 @@ static __attribute__((unused)) bool rrmdir(const char *s,
                         }
                 }
                 closedir(d);
-                prmdir(s);
+                rmdir(s);
                 return true;
         }
         return false;
