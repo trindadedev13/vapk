@@ -2,13 +2,11 @@
 
 #include <alloca.h>
 #include <dirent.h>
-#include <malloc.h>
 #include <stdbool.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <stddef.h>
 #include <string.h>
-#include <unistd.h>
 #include <yaml.h>
 
 #include "util.h"
@@ -523,7 +521,6 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                 p->bins.jar = jar;
         }
 
-
         WARNING_TODO("use apksigner if available")
         if (!p->bins.jarsigner) {
                 char *jarsigner = which("jarsigner");
@@ -724,6 +721,8 @@ int get_java_files(struct java_files_t *jf, const char *d)
                 if (entry->d_type == DT_REG) {
                         size_t n = jf->len + strlen(fph) + 2;
                         size_t len = strlen(fph);
+                        const char *ext = strrchr(entry->d_name, '.');
+                        if (!ext || strcmp(ext, ".java") != 0) continue;
                         if (n > jf->capacity) {
                                 char *r;
                                 jf->capacity = n * 2;
@@ -739,7 +738,7 @@ int get_java_files(struct java_files_t *jf, const char *d)
                         memcpy(jf->files + jf->len, fph, len);
                         jf->len += len;
                         jf->files[jf->len++] = ' ';
-                        jf->files[jf->len++] = '\0';
+                        jf->files[jf->len] = '\0';
                 } else if (entry->d_type == DT_DIR) {
                         get_java_files(jf, fph);
                 }
@@ -843,7 +842,7 @@ int build_native(struct project_t *p)
         char ocwd[512] = { 0 };
 
         if (!USES_NATIVE(p))
-                return -2;
+                return 2;
 
         getcwd(ocwd, sizeof ocwd);
         chdir(p->native.path);
@@ -918,7 +917,8 @@ int make_apk(struct project_t *p)
 
                 getcwd(owd, sizeof owd);
                 chdir(p->build_path);
-                snprintf(cmd, sizeof cmd, "zip -ur unaligned.apk lib > /dev/null");
+                snprintf(cmd, sizeof cmd,
+                         "zip -ur unaligned.apk lib > /dev/null");
                 printf("-- Adding %s/lib into %s/unaligned.apk with %s\n",
                        p->build_path, p->build_path, p->bins.zip);
                 if (system(cmd) != 0) {

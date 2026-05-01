@@ -24,8 +24,10 @@ static int run(const char *path)
                 return -1;
         if (build_dex(&pc) != 0)
                 return -1;
-        if ((status = build_native(&pc)) != 2 && status != 0)
-                return -1;
+
+        status = build_native(&pc);
+        if (status != 2 && status != 0) return -1;
+
         if (make_apk(&pc) != 0)
                 return -1;
 
