@@ -44,6 +44,7 @@ struct project_t {
                 char *zip;
                 char *zipalign;
                 char *jarsigner;
+                char *apksigner;
         } bins;
 
         struct {

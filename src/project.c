@@ -35,6 +35,7 @@
 #define PROJECT_CONFIG_B_D8 "d8"
 #define PROJECT_CONFIG_B_JAVAC "javac"
 #define PROJECT_CONFIG_B_JAR "jar"
+#define PROJECT_CONFIG_B_APKSIGNER "apksigner"
 #define PROJECT_CONFIG_B_JARSIGNER "jarsigner"
 #define PROJECT_CONFIG_B_ZIP "zip"
 #define PROJECT_CONFIG_B_ZIPALIGN "zipalign"
@@ -164,6 +165,8 @@ static void parse_bins_node(struct project_t *p, yaml_document_t *doc,
                                 p->bins.javac = strdup(value);
                         else if (strcmp(key, PROJECT_CONFIG_B_JAR) == 0)
                                 p->bins.jar = strdup(value);
+                        else if (strcmp(key, PROJECT_CONFIG_B_APKSIGNER) == 0)
+                                p->bins.apksigner = strdup(value);
                         else if (strcmp(key, PROJECT_CONFIG_B_JARSIGNER) == 0)
                                 p->bins.jarsigner = strdup(value);
                         else if (strcmp(key, PROJECT_CONFIG_B_ZIP) == 0)
@@ -521,17 +524,29 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                 p->bins.jar = jar;
         }
 
-        WARNING_TODO("use apksigner if available")
+        if (!p->bins.apksigner) {
+                char *apksigner = which("apksigner");
+                if (apksigner) {
+                        if (!silent_fallback)
+                                printf("-- no bins:apksigner provided. falling back to %s\n",
+                                       apksigner);
+                        p->bins.apksigner = apksigner;
+                }
+        }
+
         if (!p->bins.jarsigner) {
                 char *jarsigner = which("jarsigner");
                 if (!jarsigner) {
-                        puts("error: jarsigner not found using which.");
-                        return -1;
+                        if (!p->bins.apksigner) {
+                                puts("error: neither apksigner nor jarsigner found using which.");
+                                return -1;
+                        }
+                } else {
+                        if (!silent_fallback)
+                                printf("-- no bins:jarsigner provided. falling back to %s\n",
+                                       jarsigner);
+                        p->bins.jarsigner = jarsigner;
                 }
-                if (!silent_fallback)
-                        printf("-- no bins:jarsigner provided. falling back to %s\n",
-                               jarsigner);
-                p->bins.jarsigner = jarsigner;
         }
 
         if (!p->bins.zip) {
@@ -609,6 +624,7 @@ void destroy_project(struct project_t *p)
         free(p->bins.d8);
         free(p->bins.javac);
         free(p->bins.jar);
+        free(p->bins.apksigner);
         free(p->bins.jarsigner);
         free(p->bins.zip);
         free(p->bins.zipalign);
@@ -872,6 +888,48 @@ int build_native(struct project_t *p)
         return 0;
 }
 
+static int sign_with_apksigner(struct project_t *p)
+{
+        char cmd[1024] = { 0 };
+
+        /* apksigner requires the apk to be aligned BEFORE signing */
+        snprintf(cmd, sizeof cmd, "%s -f 4 %s/unaligned.apk %s/aligned.apk",
+                 p->bins.zipalign, p->build_path, p->build_path);
+        printf("-- Aligning %s/unaligned.apk with %s\n", p->build_path,
+               p->bins.zipalign);
+        if (system(cmd) != 0) {
+                puts("error: failed to align apk with zipalign.");
+                return -1;
+        }
+
+        snprintf(cmd, sizeof cmd,
+                 "%s sign "
+                 "--ks %s "
+                 "--ks-key-alias %s "
+                 "--ks-pass pass:%s "
+                 "--key-pass pass:%s "
+                 "--v1-signing-enabled true "
+                 "--v2-signing-enabled true "
+                 "--v3-signing-enabled true "
+                 "--min-sdk-version %d "
+                 "--out %s/signed.apk "
+                 "%s/aligned.apk > /dev/null",
+                 p->bins.apksigner, p->android.keystore_path,
+                 p->android.keystore_alias, p->android.keystore_store_pass,
+                 p->android.keystore_key_pass,
+                 p->android.sdk_min_api_version, p->build_path,
+                 p->build_path);
+
+        printf("-- Signing %s/aligned.apk with %s\n", p->build_path,
+               p->bins.apksigner);
+        if (system(cmd) != 0) {
+                puts("error: failed to sign apk with apksigner.");
+                return -1;
+        }
+
+        return 0;
+}
+
 int make_apk(struct project_t *p)
 {
         char cmd[512] = { 0 };
@@ -926,6 +984,18 @@ int make_apk(struct project_t *p)
                         return -1;
                 }
                 chdir(owd);
+        }
+
+        if (p->bins.apksigner) {
+                if (sign_with_apksigner(p) == 0) {
+                        printf("-- Build Successfull!\n");
+                        return 0;
+                }
+                if (!p->bins.jarsigner) {
+                        puts("error: apksigner failed and no jarsigner available for fallback.");
+                        return -1;
+                }
+                puts("-- apksigner failed. falling back to jarsigner (v1 only)");
         }
 
         snprintf(cmd, sizeof cmd,
