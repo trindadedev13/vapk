@@ -28,6 +28,8 @@ struct project_t {
 
                 int sdk_api_version;
                 int sdk_min_api_version;
+
+                bool no_java; /* app só nativo: sem javac, jar, d8 e classes.dex */
         } android;
 
         struct {

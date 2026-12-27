@@ -20,10 +20,12 @@ static int run(const char *path)
 
         if (build_res(&pc) != 0)
                 return -1;
-        if (build_java(&pc) != 0)
-                return -1;
-        if (build_dex(&pc) != 0)
-                return -1;
+        if (!pc.android.no_java) {
+                if (build_java(&pc) != 0)
+                        return -1;
+                if (build_dex(&pc) != 0)
+                        return -1;
+        }
 
         status = build_native(&pc);
         if (status != 2 && status != 0) return -1;

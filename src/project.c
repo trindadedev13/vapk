@@ -25,6 +25,7 @@
 #define PROJECT_CONFIG_A_MANIFEST_PATH "manifest-path"
 #define PROJECT_CONFIG_A_RES_PATH "res-path"
 #define PROJECT_CONFIG_A_JAVA_PATH "java-path"
+#define PROJECT_CONFIG_A_NO_JAVA "no-java"
 
 #define PROJECT_CONFIG_A_KEYSTORE_PATH "keystore-path"
 #define PROJECT_CONFIG_A_KEYSTORE_ALIAS "keystore-alias"
@@ -105,7 +106,10 @@ static void parse_android_node(struct project_t *p, const char *path,
                         const char *value =
                                 (const char *)value_node->data.scalar.value;
 
-                        if (strcmp(key, PROJECT_CONFIG_A_SDK_PATH) == 0)
+                        if (strcmp(key, PROJECT_CONFIG_A_NO_JAVA) == 0)
+                                p->android.no_java =
+                                        strcmp(value, "true") == 0;
+                        else if (strcmp(key, PROJECT_CONFIG_A_SDK_PATH) == 0)
                                 p->android.sdk_path = strdup(value);
                         else if (strcmp(key,
                                         PROJECT_CONFIG_A_SDK_API_VERSION) == 0)
@@ -342,6 +346,27 @@ static int parse_config_yaml(struct project_t *p, const char *path,
         return 0;
 }
 
+/* sem classes.dex o Android recusa instalar se o manifest não disser isso */
+static void check_has_code(const char *manifest_path)
+{
+        char line[1024];
+        FILE *f = fopen(manifest_path, "r");
+
+        if (!f)
+                return; /* o aapt2 já reporta esse erro */
+
+        while (fgets(line, sizeof line, f) != NULL) {
+                if (strstr(line, "android:hasCode=\"false\"")) {
+                        fclose(f);
+                        return;
+                }
+        }
+
+        fclose(f);
+        printf("warning: no-java is on, but %s doesn't set android:hasCode=\"false\" in <application>.\n",
+               manifest_path);
+}
+
 WARNING_TODO("Rewrite the read file logic to use libc FILE")
 int load_project(struct project_t *p, const char *path, bool silent_fallback)
 {
@@ -431,10 +456,13 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                 return -1;
         }
 
-        if (!p->android.java_path) {
+        if (!p->android.no_java && !p->android.java_path) {
                 puts("error: missing mandatory field in config: android:java-path");
                 return -1;
         }
+
+        if (p->android.no_java && !silent_fallback)
+                check_has_code(p->android.manifest_path);
 
         if (!p->android.keystore_path) {
                 puts("error: missing mandatory field in config: android:keystore-path");
@@ -488,7 +516,7 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                 p->bins.aapt2 = aapt2;
         }
 
-        if (!p->bins.d8) {
+        if (!p->android.no_java && !p->bins.d8) {
                 char *d8 = which("d8");
                 if (!d8) {
                         puts("error: d8 not found using which.");
@@ -500,7 +528,7 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                 p->bins.d8 = d8;
         }
 
-        if (!p->bins.javac) {
+        if (!p->android.no_java && !p->bins.javac) {
                 char *javac = which("javac");
                 if (!javac) {
                         puts("error: javac not found using which.");
@@ -512,7 +540,7 @@ int load_project(struct project_t *p, const char *path, bool silent_fallback)
                 p->bins.javac = javac;
         }
 
-        if (!p->bins.jar) {
+        if (!p->android.no_java && !p->bins.jar) {
                 char *jar = which("jar");
                 if (!jar) {
                         puts("error: jar not found using which.");
@@ -657,6 +685,7 @@ int build_res(struct project_t *p)
 {
         char cmd[512] = { 0 };
         char buf[256] = { 0 };
+        char java_out[300] = { 0 };
 
         mkdirs(p);
 
@@ -676,6 +705,11 @@ int build_res(struct project_t *p)
                 return -1;
         }
 
+        /* R.java só faz sentido quando existe código Java */
+        if (!p->android.no_java)
+                snprintf(java_out, sizeof java_out, "--java %s/generated/java/ ",
+                         p->build_path);
+
         memset(cmd, 0, sizeof cmd);
         snprintf(cmd, sizeof cmd,
                  "%s link --auto-add-overlay "
@@ -683,12 +717,12 @@ int build_res(struct project_t *p)
                  "-I %s "
                  "--min-sdk-version %d "
                  "--target-sdk-version %d "
-                 "--java %s/generated/java/ "
+                 "%s"
                  "-R %s/generated/res.zip "
                  "-o %s/unaligned.apk",
                  p->bins.aapt2, p->android.manifest_path, buf,
                  p->android.sdk_min_api_version, p->android.sdk_api_version,
-                 p->build_path, p->build_path, p->build_path);
+                 java_out, p->build_path, p->build_path);
 
         printf("-- Linking resources with %s\n", p->bins.aapt2);
         if (system(cmd) != 0) {
@@ -934,15 +968,17 @@ int make_apk(struct project_t *p)
 {
         char cmd[512] = { 0 };
 
-        snprintf(
-                cmd, sizeof cmd,
-                "%s -j -ur %s/unaligned.apk %s/generated/classes.dex > /dev/null",
-                p->bins.zip, p->build_path, p->build_path);
-        printf("-- Adding %s/generated/classes.dex into %s/unaligned.apk with %s\n",
-               p->build_path, p->build_path, p->bins.zip);
-        if (system(cmd) != 0) {
-                puts("error: failed to add classes.dex into unaligned.apk with zip.");
-                return -1;
+        if (!p->android.no_java) {
+                snprintf(
+                        cmd, sizeof cmd,
+                        "%s -j -ur %s/unaligned.apk %s/generated/classes.dex > /dev/null",
+                        p->bins.zip, p->build_path, p->build_path);
+                printf("-- Adding %s/generated/classes.dex into %s/unaligned.apk with %s\n",
+                       p->build_path, p->build_path, p->bins.zip);
+                if (system(cmd) != 0) {
+                        puts("error: failed to add classes.dex into unaligned.apk with zip.");
+                        return -1;
+                }
         }
 
         if (USES_NATIVE(p)) {
