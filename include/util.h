@@ -46,8 +46,8 @@ static __attribute__((unused)) int exec(const char *cmd, char *buf,
         if (!f)
                 return -1;
 
-        do {
-        } while (fgets(buf, buf_size, f) != NULL);
+        while (fgets(buf, buf_size, f) != NULL)
+                printf("%s", buf);
 
         st = pclose(f);
         if (WIFEXITED(st)) {
