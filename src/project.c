@@ -1009,15 +1009,41 @@ int make_apk(struct project_t *p)
                         free(target_dir);
                 }
 
-                getcwd(owd, sizeof owd);
-                chdir(p->build_path);
-                snprintf(cmd, sizeof cmd,
-                         "zip -ur unaligned.apk lib > /dev/null");
-                printf("-- Adding %s/lib into %s/unaligned.apk with %s\n",
-                       p->build_path, p->build_path, p->bins.zip);
-                if (system(cmd) != 0) {
-                        puts("error: failed to add native libs in the APK");
+                if (!getcwd(owd, sizeof owd) || chdir(p->build_path) != 0) {
+                        perror("error: failed to enter build path");
                         return -1;
+                }
+
+                /** only add the declared targets path */
+                for (i = 0; i < p->native.abis.count; ++i) {
+                        struct abi_t *abi = &p->native.abis.data[i];
+                        const char *entry = abi->target_path;
+                        size_t len = strlen(p->build_path);
+                        
+                        /** bins.zip relative, need to point to original dir */
+                        bool rel = p->bins.zip[0] != '/' &&
+                                   strchr(p->bins.zip, '/') != NULL;
+                        int n;
+
+                        /** path in the apk = target - build path */
+                        if (strncmp(entry, p->build_path, len) == 0)
+                                entry += len;
+                        while (*entry == '/')
+                                ++entry;
+
+                        n = snprintf(cmd, sizeof cmd,
+                                         "'%s%s%s' -u unaligned.apk '%s' > /dev/null",
+                                         rel ? owd : "", rel ? "/" : "",
+                                         p->bins.zip, entry);
+
+                        printf("-- Adding %s into %s/unaligned.apk with %s\n",
+                               entry, p->build_path, p->bins.zip);
+                        if (n < 0 || (size_t)n >= sizeof cmd || system(cmd) != 0) {
+                                printf("error: failed to add %s in the APK\n",
+                                       entry);
+                                chdir(owd);
+                                return -1;
+                        }
                 }
                 chdir(owd);
         }
